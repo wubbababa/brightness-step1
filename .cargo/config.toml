@@ -1,0 +1,4 @@
+# 在 Linux 上交叉编译 Windows 版本时使用 mingw 链接器；
+# 在 Windows 本机上编译时这一段不会生效（target 不匹配本机默认目标时才用）。
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
