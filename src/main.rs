@@ -27,6 +27,27 @@ use worker::{Config, SharedState};
 
 const APP_NAME: &str = "BrightnessStep1";
 
+/// 诊断日志：写到 exe 同目录的 brightness-step1.log，记录每次亮度变化、
+/// 修正动作和写入验证结果。出问题时把这个文件发回来就能定位。
+#[cfg(windows)]
+pub(crate) fn log_line(msg: String) {
+    use std::io::Write;
+    use std::sync::OnceLock;
+    static LOG: OnceLock<(Mutex<std::fs::File>, std::time::Instant)> = OnceLock::new();
+    let (file, start) = LOG.get_or_init(|| {
+        let path = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join("brightness-step1.log")))
+            .unwrap_or_else(|| std::path::PathBuf::from("brightness-step1.log"));
+        let f = std::fs::OpenOptions::new().create(true).append(true).open(path)
+            .expect("打开日志文件失败");
+        (Mutex::new(f), std::time::Instant::now())
+    });
+    let mut f = file.lock().unwrap();
+    let _ = writeln!(f, "[{:>8.2}s] {}", start.elapsed().as_secs_f32(), msg);
+    let _ = f.flush();
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
 
@@ -105,9 +126,18 @@ fn run_windows(args: &[String]) -> Result<(), String> {
 
     let _mutex = SingleInstance::acquire()?;
     if _mutex.is_none() {
-        // 已经在运行：没必要再开一个（托盘里就有）
+        // 已经在运行：明确弹窗提示，避免用户以为新版没生效——
+        // 实际在跑的可能还是托盘里的旧版本
+        if !args.iter().any(|a| a == "--background") {
+            show_message_box(
+                "brightness-step1 已经在运行（在系统托盘里）。\n\n\
+                 如果你刚下载的是新版本，请先在托盘图标上右键 → 退出，把旧版关掉，再启动新版。",
+            );
+        }
         return Ok(());
     }
+
+    log_line(format!("==== brightness-step1 v{} 启动 ====", env!("CARGO_PKG_VERSION")));
 
     let background = args.iter().any(|a| a == "--background");
     if background || launched_by_double_click() {
@@ -189,6 +219,16 @@ impl SingleInstance {
             return Ok(None);
         }
         Ok(Some(Self(handle as usize)))
+    }
+}
+
+#[cfg(windows)]
+fn show_message_box(text: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONINFORMATION, MB_OK};
+    let text_w: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+    let cap_w: Vec<u16> = "亮度步长1\0".encode_utf16().collect();
+    unsafe {
+        MessageBoxW(std::ptr::null_mut(), text_w.as_ptr(), cap_w.as_ptr(), MB_OK | MB_ICONINFORMATION);
     }
 }
 

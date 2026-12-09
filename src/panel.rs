@@ -9,16 +9,37 @@ pub trait Panel: Send {
     fn set(&self, value: u32) -> Result<(), String>;
 }
 
-/// 枚举可用面板：WMI 优先，其次 dxva2。
+/// 枚举可用面板：返回 [WMI（主）, dxva2 设备（备用）…]，
+/// worker 只用第一个读/判定，其余只在主通道写入未生效时拿来补写。
 pub fn open_panels() -> Result<Vec<Box<dyn Panel>>, String> {
+    let mut out: Vec<Box<dyn Panel>> = Vec::new();
     #[cfg(windows)]
     {
         match wmi::WmiPanel::open() {
-            Ok(p) => return Ok(vec![Box::new(p)]),
-            Err(e) => eprintln!("[panel] WMI 不可用：{e}，改用 dxva2"),
+            Ok(p) => {
+                crate::log_line(format!("WMI 通道可用：{}", p.name()));
+                out.push(Box::new(p));
+            }
+            Err(e) => crate::log_line(format!("WMI 通道不可用：{e}")),
         }
     }
-    dxva::open()
+    match dxva::open() {
+        Ok(devs) => {
+            for d in devs {
+                crate::log_line(format!("dxva2 通道可用：{}", d.name()));
+                out.push(d);
+            }
+        }
+        Err(e) => crate::log_line(format!("dxva2 通道不可用：{e}")),
+    }
+    if out.is_empty() {
+        return Err(
+            "没有找到可控制的亮度设备：WMI 和 dxva2 都没有返回设备。\
+             常见于台式机外接显示器不向 Windows 报告亮度，或显卡驱动未提供亮度接口。"
+                .into(),
+        );
+    }
+    Ok(out)
 }
 
 mod dxva {
@@ -46,13 +67,6 @@ mod dxva {
         let devs: Vec<BrightnessDevice> = brightness_devices()
             .collect::<Result<Vec<_>, _>>()
             .map_err(|e| format!("枚举亮度设备失败：{e}"))?;
-        if devs.is_empty() {
-            return Err(
-                "没有找到可控制的亮度设备：WMI 和 dxva2 都没有返回设备。\
-                 常见于台式机外接显示器不向 Windows 报告亮度，或显卡驱动未提供亮度接口。"
-                    .into(),
-            );
-        }
         Ok(devs.into_iter().map(|d| Box::new(DxvaPanel(d)) as Box<dyn Panel>).collect())
     }
 }

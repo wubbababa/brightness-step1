@@ -118,10 +118,11 @@ pub fn run(start_hidden: bool, shared: Arc<Mutex<SharedState>>, tx: std::sync::m
         };
         RegisterClassW(&wc);
 
+        let title = wide(&format!("亮度步长1 v{} — 每次只调 1", env!("CARGO_PKG_VERSION")));
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             class_name,
-            w!("亮度步长1 — 每次只调 1"),
+            PCWSTR(title.as_ptr()),
             WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
