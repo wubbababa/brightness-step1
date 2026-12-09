@@ -1,4 +1,4 @@
-//! 后台修正线程：轮询亮度，发现系统步进（默认 ±5 的整数倍）就改写成目标步长（默认 ±1）。
+//! 后台修正线程：轮询亮度，发现系统步进（默认 ±10 的整数倍）就改写成目标步长（默认 ±1）。
 //! 与界面之间通过 SharedState（读状态）和 mpsc 命令通道（写命令）通信，互不阻塞。
 
 use std::sync::{Arc, Mutex};
@@ -16,7 +16,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { step: 1, system_step: 5, poll_ms: 60, enabled: true }
+        Self { step: 1, system_step: 10, poll_ms: 60, enabled: true }
     }
 }
 

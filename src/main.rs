@@ -9,7 +9,7 @@
 //!   brightness-step1.exe --autostart-status 查看自启状态
 //!   brightness-step1.exe --get            打印当前亮度后退出（自检）
 //!   brightness-step1.exe --set 50         把亮度设为 50 后退出（自检）
-//! 参数：--step 1（目标步长） --system-step 5（系统原始步长） --poll-ms 60
+//! 参数：--step 1（目标步长） --system-step 10（系统原始步长） --poll-ms 60
 
 #[cfg(windows)]
 mod panel;
@@ -32,12 +32,12 @@ fn main() {
 
     if args.iter().any(|a| a == "--help" || a == "-h") {
         println!(
-            "brightness-step1 — 把每次亮度变化从 ±5 强制改成 ±1\n\n\
+            "brightness-step1 — 把每次亮度变化从 ±10 强制改成 ±1\n\n\
              双击直接运行打开界面。命令行：\n\
              \x20 --background 后台启动（托盘）\n\
              \x20 --autostart-on / --autostart-off / --autostart-status 开机自启管理\n\
              \x20 --get 查看当前亮度，--set 50 设置亮度\n\
-             \x20 --step 1 --system-step 5 --poll-ms 60 可调参数"
+             \x20 --step 1 --system-step 10 --poll-ms 60 可调参数"
         );
         return;
     }
@@ -98,7 +98,7 @@ fn run_windows(args: &[String]) -> Result<(), String> {
     // ---- 图形界面模式 ----
     let cfg = Config {
         step: parse_arg(args, "--step").unwrap_or(1),
-        system_step: parse_arg(args, "--system-step").unwrap_or(5),
+        system_step: parse_arg(args, "--system-step").unwrap_or(10),
         poll_ms: parse_arg(args, "--poll-ms").unwrap_or(60),
         enabled: true,
     };

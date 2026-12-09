@@ -214,7 +214,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             store(&H_EVENT, add_control(hwnd, w!("STATIC"), "", WS_CHILD, 16, 104, 420, 20, ID_LBL_EVENT));
 
             let cfg = *INIT_CFG.get().unwrap_or(&Config::default());
-            let chk_enable = add_control(hwnd, w!("BUTTON"), "启用步长修正（把每次 ±5 改成 ±1）", WINDOW_STYLE(BS_AUTOCHECKBOX as u32), 16, 132, 420, 22, ID_CHK_ENABLE);
+            let chk_enable = add_control(hwnd, w!("BUTTON"), "启用步长修正（把每次 ±10 改成 ±1）", WINDOW_STYLE(BS_AUTOCHECKBOX as u32), 16, 132, 420, 22, ID_CHK_ENABLE);
             if cfg.enabled {
                 SendMessageW(chk_enable, BM_SETCHECK, Some(WPARAM(BST_CHECKED.0 as usize)), Some(LPARAM(0)));
             }

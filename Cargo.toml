@@ -1,8 +1,8 @@
 [package]
 name = "brightness-step1"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
-description = "Windows 10 亮度步长修正：把系统每次 ±5 的亮度变化强制改成 ±1，带图形界面，支持开机自启"
+description = "Windows 10 亮度步长修正：把系统每次 ±10 的亮度变化强制改成 ±1，带图形界面，支持开机自启"
 license = "MIT"
 
 [dependencies]
